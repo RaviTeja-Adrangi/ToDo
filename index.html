@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DoFlow">
+<link rel="manifest" href="manifest.json">
+<title>DoFlow — Smart To-Do</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f1a;
+  --surface: #1a1a2e;
+  --surface2: #22223b;
+  --surface3: #2d2d4e;
+  --accent: #7c6af5;
+  --accent2: #f5a623;
+  --accent3: #4ecdc4;
+  --text: #f0f0f8;
+  --text2: #a0a0c0;
+  --text3: #6060a0;
+  --border: rgba(124,106,245,0.18);
+  --danger: #ff6b6b;
+  --success: #4ecdc4;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  overscroll-behavior: none;
+}
+
+/* Layout */
+#app { display: flex; flex-direction: column; height: 100dvh; }
+#header {
+  padding: 52px 20px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.app-title { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); }
+.app-subtitle { font-size: 12px; color: var(--text3); margin-top: 2px; letter-spacing: 0.05em; text-transform: uppercase; }
+.date-badge {
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--text2);
+}
+
+/* Tabs */
+#tabs {
+  display: flex;
+  background: var(--surface);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tab {
+  flex: 1;
+  padding: 12px 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text3);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.03em;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Content */
+#content { flex: 1; overflow-y: auto; padding: 16px 20px 100px; }
+#content::-webkit-scrollbar { display: none; }
+
+/* Views */
+.view { display: none; }
+.view.active { display: block; }
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.stat-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  text-align: center;
+}
+.stat-num { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--accent); }
+.stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Section headers */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0 10px;
+}
+.section-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text3);
+  font-weight: 600;
+}
+.section-count {
+  font-size: 11px;
+  color: var(--text3);
+  background: var(--surface2);
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+
+/* Todo Items */
+.todo-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  transition: all 0.2s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.todo-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  border-radius: 3px 0 0 3px;
+}
+.todo-item.priority-high::before { background: var(--danger); }
+.todo-item.priority-medium::before { background: var(--accent2); }
+.todo-item.priority-low::before { background: var(--accent3); }
+.todo-item.done { opacity: 0.5; }
+.todo-item.done .todo-text { text-decoration: line-through; color: var(--text3); }
+
+.todo-check {
+  width: 22px; height: 22px;
+  border: 1.5px solid var(--border);
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  margin-top: 1px;
+}
+.todo-item.done .todo-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.todo-check-icon { width: 12px; height: 12px; opacity: 0; transition: opacity 0.2s; }
+.todo-item.done .todo-check-icon { opacity: 1; }
+
+.todo-body { flex: 1; min-width: 0; }
+.todo-text { font-size: 14px; color: var(--text); line-height: 1.4; }
+.todo-meta { display: flex; gap: 8px; align-items: center; margin-top: 5px; flex-wrap: wrap; }
+.todo-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tag-work { background: rgba(124,106,245,0.15); color: var(--accent); }
+.tag-personal { background: rgba(78,205,196,0.15); color: var(--accent3); }
+.tag-health { background: rgba(255,107,107,0.15); color: var(--danger); }
+.tag-other { background: rgba(160,160,192,0.1); color: var(--text2); }
+.todo-time { font-size: 11px; color: var(--text3); }
+.todo-delete {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  color: var(--text3);
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: rgba(255,107,107,0.1);
+}
+.todo-item:hover .todo-delete,
+.todo-item:active .todo-delete { opacity: 1; }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text3);
+}
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-title { font-size: 16px; color: var(--text2); margin-bottom: 6px; }
+.empty-sub { font-size: 13px; }
+
+/* Monthly grid */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.month-label { font-family: 'DM Serif Display', serif; font-size: 22px; }
+.month-btn {
+  width: 36px; height: 36px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  transition: all 0.15s;
+}
+.month-btn:active { background: var(--surface3); transform: scale(0.95); }
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 18px;
+}
+.cal-head { text-align: center; font-size: 10px; color: var(--text3); text-transform: uppercase; padding: 4px 0; }
+.cal-day {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s;
+  background: transparent;
+}
+.cal-day:active { transform: scale(0.92); }
+.cal-day.today { color: var(--accent); font-weight: 600; }
+.cal-day.today::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 4px; height: 4px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.cal-day.selected { background: var(--accent); color: white; border-radius: 8px; }
+.cal-day.selected::after { display: none; }
+.cal-day.has-tasks::before {
+  content: '';
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 4px; height: 4px;
+  background: var(--accent2);
+  border-radius: 50%;
+}
+.cal-day.other-month { opacity: 0.3; }
+.cal-day.empty { cursor: default; }
+
+/* Progress ring */
+.progress-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 18px;
+}
+.progress-ring-wrap {
+  position: relative;
+  width: 80px; height: 80px;
+}
+.progress-ring-svg { transform: rotate(-90deg); }
+.progress-ring-bg { fill: none; stroke: var(--surface3); stroke-width: 6; }
+.progress-ring-fill { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.progress-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.progress-pct { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+.progress-done { font-size: 10px; color: var(--text3); }
+
+/* FAB */
+#fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px; height: 56px;
+  background: var(--accent);
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(124,106,245,0.4);
+  z-index: 100;
+  transition: all 0.2s;
+  color: white;
+  font-size: 28px;
+  font-weight: 300;
+  border: none;
+  outline: none;
+}
+#fab:active { transform: scale(0.92); }
+
+/* Modal */
+#modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+}
+#modal-overlay.open { display: flex; }
+#modal {
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  padding: 20px 20px 40px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--surface3);
+  border-radius: 2px;
+  margin: 0 auto 20px;
+}
+.modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 20px; }
+
+/* Form */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 6px; display: block; }
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  appearance: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--accent);
+}
+.form-textarea { min-height: 80px; resize: none; }
+.form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236060a0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.form-select option { background: var(--surface2); }
+
+.priority-row { display: flex; gap: 8px; }
+.priority-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.priority-btn.active-high { background: rgba(255,107,107,0.2); border-color: var(--danger); color: var(--danger); }
+.priority-btn.active-medium { background: rgba(245,166,35,0.2); border-color: var(--accent2); color: var(--accent2); }
+.priority-btn.active-low { background: rgba(78,205,196,0.2); border-color: var(--accent3); color: var(--accent3); }
+
+.modal-type-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.type-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text2);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: center;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.15s;
+}
+.type-btn.active { background: rgba(124,106,245,0.2); border-color: var(--accent); color: var(--accent); }
+
+.submit-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: all 0.15s;
+}
+.submit-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+.filter-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-chip {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.filter-chip.active { background: rgba(124,106,245,0.2); border-color: var(--accent); color: var(--accent); }
+
+.selected-date-label {
+  font-size: 13px;
+  color: var(--text2);
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="header-top">
+      <div>
+        <div class="app-title">DoFlow</div>
+        <div class="app-subtitle">Your smart to-do</div>
+      </div>
+      <div class="date-badge" id="todayBadge"></div>
+    </div>
+  </div>
+
+  <div id="tabs">
+    <div class="tab active" data-view="daily" onclick="switchView('daily')">Daily</div>
+    <div class="tab" data-view="monthly" onclick="switchView('monthly')">Monthly</div>
+  </div>
+
+  <div id="content">
+    <!-- DAILY VIEW -->
+    <div id="view-daily" class="view active">
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-num" id="daily-total">0</div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="daily-done" style="color:var(--accent3)">0</div>
+          <div class="stat-label">Done</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="daily-left" style="color:var(--accent2)">0</div>
+          <div class="stat-label">Left</div>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-chip active" onclick="setFilter('all', this)">All</div>
+        <div class="filter-chip" onclick="setFilter('work', this)">Work</div>
+        <div class="filter-chip" onclick="setFilter('personal', this)">Personal</div>
+        <div class="filter-chip" onclick="setFilter('health', this)">Health</div>
+        <div class="filter-chip" onclick="setFilter('other', this)">Other</div>
+      </div>
+
+      <div class="section-header">
+        <span class="section-title">Tasks for today</span>
+        <span class="section-count" id="daily-count">0 tasks</span>
+      </div>
+      <div id="daily-list"></div>
+    </div>
+
+    <!-- MONTHLY VIEW -->
+    <div id="view-monthly" class="view">
+      <div class="month-nav">
+        <button class="month-btn" onclick="changeMonth(-1)">&#8249;</button>
+        <div class="month-label" id="month-label"></div>
+        <button class="month-btn" onclick="changeMonth(1)">&#8250;</button>
+      </div>
+
+      <div class="calendar-grid" id="calendar-grid"></div>
+
+      <div class="progress-wrap">
+        <div class="progress-ring-wrap">
+          <svg class="progress-ring-svg" width="80" height="80" viewBox="0 0 80 80">
+            <circle class="progress-ring-bg" cx="40" cy="40" r="33"/>
+            <circle class="progress-ring-fill" id="progress-ring" cx="40" cy="40" r="33"
+              stroke-dasharray="207.3" stroke-dashoffset="207.3"/>
+          </svg>
+          <div class="progress-center">
+            <div class="progress-pct" id="progress-pct">0%</div>
+            <div class="progress-done" id="progress-done-text">done</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <span class="section-title" id="selected-month-label">All month tasks</span>
+        <span class="section-count" id="monthly-count">0 tasks</span>
+      </div>
+      <div id="selected-date-info" class="selected-date-label" style="display:none"></div>
+      <div id="monthly-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button id="fab" onclick="openModal()" aria-label="Add task">+</button>
+
+<!-- Modal -->
+<div id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New task</div>
+
+    <div class="modal-type-row">
+      <div class="type-btn active" id="type-daily" onclick="setType('daily')">📅 Daily</div>
+      <div class="type-btn" id="type-monthly" onclick="setType('monthly')">📆 Monthly</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Task</label>
+      <input class="form-input" id="task-text" placeholder="What needs to be done?" autocomplete="off">
+    </div>
+
+    <div class="form-group" id="date-group" style="display:none">
+      <label class="form-label">Date</label>
+      <input class="form-input" type="date" id="task-date">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-select" id="task-cat">
+        <option value="work">Work</option>
+        <option value="personal">Personal</option>
+        <option value="health">Health</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Priority</label>
+      <div class="priority-row">
+        <button class="priority-btn" id="p-high" onclick="setPriority('high')">🔴 High</button>
+        <button class="priority-btn active-medium" id="p-medium" onclick="setPriority('medium')">🟡 Medium</button>
+        <button class="priority-btn" id="p-low" onclick="setPriority('low')">🟢 Low</button>
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="addTask()">Add Task</button>
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('doflow_tasks') || '[]');
+let currentView = 'daily';
+let currentFilter = 'all';
+let currentPriority = 'medium';
+let currentType = 'daily';
+let viewMonth = new Date();
+let selectedCalDay = null;
+
+const today = new Date();
+const todayStr = fmt(today);
+
+// ─── Init ─────────────────────────────────────────────────
+function init() {
+  document.getElementById('todayBadge').textContent = today.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  renderDaily();
+  renderMonthly();
+}
+
+function save() {
+  localStorage.setItem('doflow_tasks', JSON.stringify(tasks));
+}
+
+function fmt(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// ─── View switching ───────────────────────────────────────
+function switchView(v) {
+  currentView = v;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+  document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
+  if(v === 'monthly') renderMonthly();
+}
+
+// ─── Filter ───────────────────────────────────────────────
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderDaily();
+}
+
+// ─── Daily render ─────────────────────────────────────────
+function renderDaily() {
+  const daily = tasks.filter(t => t.type === 'daily' && t.date === todayStr);
+  const filtered = currentFilter === 'all' ? daily : daily.filter(t => t.cat === currentFilter);
+  const done = daily.filter(t => t.done).length;
+  document.getElementById('daily-total').textContent = daily.length;
+  document.getElementById('daily-done').textContent = done;
+  document.getElementById('daily-left').textContent = daily.length - done;
+  document.getElementById('daily-count').textContent = filtered.length + ' task' + (filtered.length !== 1 ? 's' : '');
+  const list = document.getElementById('daily-list');
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">✦</div><div class="empty-title">Nothing here yet</div><div class="empty-sub">Tap + to add your first task</div></div>`;
+    return;
+  }
+  filtered.sort((a,b) => {
+    const po = {high:0, medium:1, low:2};
+    return (a.done - b.done) || (po[a.priority] - po[b.priority]);
+  });
+  list.innerHTML = filtered.map(t => taskHTML(t)).join('');
+}
+
+// ─── Monthly render ───────────────────────────────────────
+function renderMonthly() {
+  renderCalendar();
+  renderMonthlyList();
+}
+
+function renderCalendar() {
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  document.getElementById('month-label').textContent = viewMonth.toLocaleDateString('en-US', {month:'long', year:'numeric'});
+
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const prevDays = new Date(y, m, 0).getDate();
+  const days = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+  let html = days.map(d => `<div class="cal-head">${d}</div>`).join('');
+
+  for(let i=0; i<firstDay; i++) {
+    const day = prevDays - firstDay + i + 1;
+    html += `<div class="cal-day other-month empty">${day}</div>`;
+  }
+
+  for(let d=1; d<=daysInMonth; d++) {
+    const ds = y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    const hasTasks = tasks.some(t => t.type === 'monthly' && t.date === ds) || tasks.some(t => t.type === 'daily' && t.date === ds);
+    const isToday = ds === todayStr;
+    const isSel = ds === selectedCalDay;
+    let cls = 'cal-day';
+    if(isToday) cls += ' today';
+    if(isSel) cls += ' selected';
+    if(hasTasks) cls += ' has-tasks';
+    html += `<div class="${cls}" onclick="selectDay('${ds}')">${d}</div>`;
+  }
+
+  const total = firstDay + daysInMonth;
+  const remaining = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for(let d=1; d<=remaining; d++) {
+    html += `<div class="cal-day other-month empty">${d}</div>`;
+  }
+
+  document.getElementById('calendar-grid').innerHTML = html;
+}
+
+function renderMonthlyList() {
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  let monthTasks;
+  let listTitle = 'All month tasks';
+
+  if(selectedCalDay) {
+    monthTasks = tasks.filter(t => t.date === selectedCalDay);
+    const d = new Date(selectedCalDay + 'T00:00:00');
+    listTitle = d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+    document.getElementById('selected-date-info').style.display = 'block';
+    document.getElementById('selected-date-info').textContent = '📅 Showing tasks for ' + listTitle;
+  } else {
+    const prefix = y + '-' + String(m+1).padStart(2,'0');
+    monthTasks = tasks.filter(t => t.date && t.date.startsWith(prefix));
+    document.getElementById('selected-date-info').style.display = 'none';
+  }
+
+  const done = monthTasks.filter(t => t.done).length;
+  const pct = monthTasks.length ? Math.round(done/monthTasks.length*100) : 0;
+  const circumference = 207.3;
+  const offset = circumference - (pct/100)*circumference;
+  document.getElementById('progress-ring').style.strokeDashoffset = offset;
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-done-text').textContent = done + '/' + monthTasks.length + ' done';
+  document.getElementById('selected-month-label').textContent = listTitle;
+  document.getElementById('monthly-count').textContent = monthTasks.length + ' task' + (monthTasks.length !== 1 ? 's' : '');
+
+  const list = document.getElementById('monthly-list');
+  if(monthTasks.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">✦</div><div class="empty-title">${selectedCalDay ? 'No tasks this day' : 'No tasks this month'}</div><div class="empty-sub">Tap + to add a task</div></div>`;
+    return;
+  }
+
+  monthTasks.sort((a,b) => {
+    if(a.date < b.date) return -1;
+    if(a.date > b.date) return 1;
+    const po = {high:0,medium:1,low:2};
+    return (a.done - b.done) || (po[a.priority] - po[b.priority]);
+  });
+  list.innerHTML = monthTasks.map(t => taskHTML(t, true)).join('');
+}
+
+function selectDay(ds) {
+  if(selectedCalDay === ds) {
+    selectedCalDay = null;
+  } else {
+    selectedCalDay = ds;
+  }
+  renderCalendar();
+  renderMonthlyList();
+}
+
+function changeMonth(dir) {
+  viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + dir, 1);
+  selectedCalDay = null;
+  renderMonthly();
+}
+
+// ─── Task HTML ────────────────────────────────────────────
+function taskHTML(t, showDate=false) {
+  const tagClass = 'tag-' + t.cat;
+  const dateStr = showDate && t.date ? `<span class="todo-time">${new Date(t.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>` : '';
+  return `<div class="todo-item priority-${t.priority} ${t.done?'done':''}" onclick="toggleTask('${t.id}')">
+    <div class="todo-check">
+      <svg class="todo-check-icon" viewBox="0 0 12 12" fill="none">
+        <path d="M2 6l3 3 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="todo-body">
+      <div class="todo-text">${escHtml(t.text)}</div>
+      <div class="todo-meta">
+        <span class="todo-tag ${tagClass}">${t.cat}</span>
+        ${dateStr}
+      </div>
+    </div>
+    <div class="todo-delete" onclick="deleteTask(event,'${t.id}')">✕</div>
+  </div>`;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── Task actions ─────────────────────────────────────────
+function toggleTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if(t) { t.done = !t.done; save(); renderDaily(); renderMonthlyList(); }
+}
+
+function deleteTask(e, id) {
+  e.stopPropagation();
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+  renderDaily();
+  renderMonthly();
+}
+
+// ─── Modal ─────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('task-text').focus();
+  const dt = document.getElementById('task-date');
+  if(currentType === 'monthly' && selectedCalDay) {
+    dt.value = selectedCalDay;
+  } else {
+    dt.value = todayStr;
+  }
+}
+
+function closeModalOnOverlay(e) {
+  if(e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.getElementById('task-text').value = '';
+}
+
+function setType(t) {
+  currentType = t;
+  document.getElementById('type-daily').classList.toggle('active', t==='daily');
+  document.getElementById('type-monthly').classList.toggle('active', t==='monthly');
+  document.getElementById('date-group').style.display = t==='monthly' ? 'block' : 'none';
+}
+
+function setPriority(p) {
+  currentPriority = p;
+  ['high','medium','low'].forEach(x => {
+    const btn = document.getElementById('p-'+x);
+    btn.className = 'priority-btn' + (x===p ? ' active-'+x : '');
+  });
+}
+
+function addTask() {
+  const text = document.getElementById('task-text').value.trim();
+  if(!text) { document.getElementById('task-text').style.borderColor='var(--danger)'; return; }
+  document.getElementById('task-text').style.borderColor='';
+
+  const date = currentType === 'monthly'
+    ? document.getElementById('task-date').value || todayStr
+    : todayStr;
+
+  tasks.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    text,
+    type: currentType,
+    date,
+    cat: document.getElementById('task-cat').value,
+    priority: currentPriority,
+    done: false,
+    created: Date.now()
+  });
+
+  save();
+  closeModal();
+  renderDaily();
+  renderMonthly();
+}
+
+// ─── Run ─────────────────────────────────────────────────
+init();
+
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
